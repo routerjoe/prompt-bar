@@ -1,7 +1,7 @@
 {
   "name": "prompt-bar",
   "owner": {
-    "name": "liamtoo"
+    "name": "routerjoe"
   },
   "description": "prompt-bar, a Claude Code mod: context and usage-limit rings, prompt cache warmth, and a Master prompt button above the prompt box.",
   "plugins": [

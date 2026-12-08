@@ -5,6 +5,8 @@ export type Bar = {
   sevenDay?: number
   /** When the prompt cache goes cold, in `$.clock.now()`'s milliseconds. */
   cacheExpiresAt?: number
+  /** How long the cache lives after a request, in milliseconds; absent before the first reading. */
+  cacheTtl?: number
   /** The clock at the last reading or tick. */
   now: number
 }

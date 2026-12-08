@@ -203,3 +203,58 @@ test('a screen reader gets words in place of the icons', async ($, on) => {
   expect(text).not.toContain('\u25a4')
   await ui.unmount()
 })
+
+test('a limit past 80% shows a warning chip', async ($, on) => {
+  world(on, '', ANSWERED)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await textOf(ui)).toContain('7d high')
+  expect(await textOf(ui)).not.toContain('5h·')
+  await ui.unmount()
+})
+
+test('no chip while every limit is at or under 80%', async ($, on) => {
+  world(on, '', ANSWERED, {
+    ...USAGE,
+    rateLimits: [
+      { kind: 'five_hour', percentUsed: 40 },
+      { kind: 'seven_day', percentUsed: 80 },
+    ],
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(await textOf(ui)).not.toContain('high')
+  await ui.unmount()
+})
+
+test('the screen reader warning is spelled out', async ($, on) => {
+  world(on, '', ANSWERED, USAGE, { isScreenReader: true })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const text = await textOf(ui)
+  expect(text).toContain('7d limit over 80 percent')
+  expect(text).not.toContain('▲')
+  await ui.unmount()
+})
+
+test('a 5-minute cache shifts colour as it cools, with no model call', async ($, on) => {
+  const { seen, clock } = world(on, '', ANSWERED, {
+    ...USAGE,
+    promptCache: { isWarm: true, expiresAt: T0 + 5 * MINUTE, ttl: '5m' },
+  })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+
+  const colourOf = async () => {
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    const warm = (await ui.findAll({ type: 'Text' })).find(t => t.text.startsWith('warm'))
+    await ui.unmount()
+    return (warm as unknown as { props: { color?: string } } | undefined)?.props.color
+  }
+
+  expect(await colourOf()).toBe('success')
+  await clock.advance(3.5 * MINUTE)
+  expect(await colourOf()).toBe('warning')
+  await clock.advance(1 * MINUTE)
+  expect(await colourOf()).toBe('error')
+  expect(seen.modelCalls).toHaveLength(0)
+})
