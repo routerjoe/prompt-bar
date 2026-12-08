@@ -258,3 +258,14 @@ test('a 5-minute cache shifts colour as it cools, with no model call', async ($,
   expect(await colourOf()).toBe('error')
   expect(seen.modelCalls).toHaveLength(0)
 })
+
+test('the terminal draws glyph rings, not empty Svg slots', async ($, on) => {
+  world(on, '', ANSWERED)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.findAll({ type: 'Svg' })).toHaveLength(0)
+  const text = await textOf(ui)
+  expect(text).toContain('\u25d4') // 23% context
+  expect(text).toContain('\u25cf') // 91.5% seven-day
+  await ui.unmount()
+})

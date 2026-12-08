@@ -228,7 +228,8 @@ export const register: Register = on => {
     const words = (await $.session.info()).isScreenReader === true
     const table = $.ui.resolve(e)
     const { Box, Button, Text } = table
-    const hasSvg = 'Svg' in table
+    // The terminal draws no Svg (its table may still list the name), so it gets glyphs.
+    const hasSvg = e.surface !== 'terminal' && 'Svg' in table && table.Svg !== undefined
 
     const label = (text: string) => (
       <Text dimColor size="footnote" weight="medium">{text}</Text>
